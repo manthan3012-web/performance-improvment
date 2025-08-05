@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Welcome</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(270deg, #89f7fe, #66a6ff);
+      background-size: 400% 400%;
+      animation: gradientFlow 12s ease infinite;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    @keyframes gradientFlow {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+
+    @keyframes popUp {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .container {
+      background-color: white;
+      padding: 40px 30px;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+      max-width: 600px;
+      width: 90%;
+      text-align: center;
+      animation: popUp 1s ease;
+    }
+
+    h1 {
+      color: #2c3e50;
+      font-size: 36px;
+    }
+
+    #username {
+      color: #2980b9;
+    }
+
+    p {
+      margin-top: 20px;
+      font-size: 18px;
+      color: #444;
+    }
+
+    button {
+      margin-top: 35px;
+      padding: 14px 30px;
+      background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+      border: none;
+      color: white;
+      font-size: 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+
+    .logout-btn {
+      background: linear-gradient(135deg, #fc466b, #3f5efb);
+      margin-left: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>👋 Welcome, <span id="username"></span>!</h1>
+    <p>Thank you for choosing our website! 😊</p>
+    <p>We're here to help you improve your daily tasks and academic goals. Let's get started!</p>
+
+    <div>
+      <button onclick="goToTracker()">🚀 Continue to Tracker</button>
+      <button class="logout-btn" onclick="logout()">🔒 Logout</button>
+    </div>
+  </div>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+    const isLoggedIn = localStorage.getItem("isLoggedIn");
+
+    if (!user || isLoggedIn !== "true") {
+      alert("You must be logged in to access this page.");
+      window.location.href = "login.html";
+    } else {
+      document.getElementById("username").textContent = user.fullName;
+
+    }
+
+    function goToTracker() {
+      window.location.href = "index.html";
+    }
+
+    function logout() {
+      localStorage.removeItem("currentUser");
+      localStorage.removeItem("isLoggedIn");
+      window.location.href = "login.html";
+    }
+  </script>
+  <script>
+  showWelcome(); // Check if user is logged in
+</script>
+
+
+</body>
+</html>

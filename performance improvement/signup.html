@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign Up - Exam Tracker</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #74ebd5, #ACB6E5);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .signup-container {
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      width: 350px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 40px 12px 10px;
+      margin-bottom: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      position: relative;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .toggle-password {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      cursor: pointer;
+    }
+
+    .toggle-password img {
+      width: 20px;
+    }
+
+    #suggestions {
+      font-size: 12px;
+      color: #d32f2f;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #007bff;
+      color: white;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .login-link {
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .login-link a {
+      text-decoration: none;
+      color: #007bff;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+
+    .login-link a:hover {
+      color: #0056b3;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="signup-container">
+    <h2>Create Account</h2>
+    <div id="suggestions">
+      Password must be 5+ characters, start with a capital letter, include 1 symbols, and 2 digits.
+    </div>
+    <div class="input-wrapper">
+      <input type="text" id="fullname" placeholder="Full Name" required />
+    </div>
+    <div class="input-wrapper">
+      <input type="text" id="username" placeholder="Username" required />
+    </div>
+    <div class="input-wrapper">
+      <input type="password" id="password" placeholder="Password" required />
+      <span class="toggle-password" onclick="togglePassword('password')">
+        <img src="https://img.icons8.com/ios-filled/20/000000/closed-eye.png" id="eye-password" />
+      </span>
+    </div>
+    <div class="input-wrapper">
+      <input type="password" id="confirmPassword" placeholder="Confirm Password" required />
+      <span class="toggle-password" onclick="togglePassword('confirmPassword')">
+        <img src="https://img.icons8.com/ios-filled/20/000000/closed-eye.png" id="eye-confirmPassword" />
+      </span>
+    </div>
+    <button onclick="signup()">Sign Up</button>
+    <div class="login-link">
+      <a href="login.html">Already have an account? Login</a>
+    </div>
+  </div>
+
+  <script>
+    function togglePassword(fieldId) {
+      const input = document.getElementById(fieldId);
+      const eyeIcon = document.getElementById(`eye-${fieldId}`);
+      if (input.type === "password") {
+        input.type = "text";
+        eyeIcon.src = "https://img.icons8.com/ios-filled/20/000000/visible.png";
+      } else {
+        input.type = "password";
+        eyeIcon.src = "https://img.icons8.com/ios-filled/20/000000/closed-eye.png";
+      }
+    }
+
+    function validatePassword(password) {
+      const minLength = password.length >= 5;
+      const startsWithCapital = /^[A-Z]/.test(password);
+      const symbolCount = (password.match(/[^a-zA-Z0-9]/g) || []).length >= 1;
+      const digitCount = (password.match(/\d/g) || []).length >= 2;
+      return minLength && startsWithCapital && symbolCount && digitCount;
+    }
+
+    function signup() {
+      const fullname = document.getElementById("fullname").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const confirmPassword = document.getElementById("confirmPassword").value.trim();
+      const suggestionBox = document.getElementById("suggestions");
+
+      if (!validatePassword(password)) {
+        suggestionBox.style.display = "block";
+        return;
+      } else {
+        suggestionBox.style.display = "none";
+      }
+
+      if (password !== confirmPassword) {
+        alert("Passwords do not match.");
+        return;
+      }
+
+      const users = JSON.parse(localStorage.getItem("users") || "[]");
+      if (users.some(u => u.username === username)) {
+        alert("Username already exists.");
+        return;
+      }
+
+      users.push({ name: fullname, username, password });
+      localStorage.setItem("users", JSON.stringify(users));
+      alert("Signup successful! Please login.");
+      window.location.href = "login.html";
+    }
+  </script>
+</body>
+</html>

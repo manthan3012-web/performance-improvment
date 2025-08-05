@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Subject Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background-color: #f0f0f0;
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    label {
+      font-weight: bold;
+    }
+
+    input {
+      padding: 10px;
+      margin: 5px 0 15px 0;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      background-color: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #34495e;
+    }
+
+    #savedData {
+      margin-top: 30px;
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    .entry {
+      background: #ecf0f1;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      position: relative;
+      transition: transform 0.3s;
+    }
+
+    .entry:hover {
+      transform: scale(1.01);
+    }
+
+    .deleteBtn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background-color: crimson;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    canvas {
+      width: 100% !important;
+      max-height: 400px !important;
+    }
+
+    #downloadBtn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+</head>
+<!-- Just replace your current <body> with this updated section -->
+
+<body>
+  
+  <button onclick="window.location.href='index.html'" style="
+  margin-bottom: 20px;
+  padding: 10px 20px;
+  font-size: 15px;
+  background: linear-gradient(135deg, #2980b9, #3498db);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+">
+  ⬅️ Back to Main Page
+</button>
+
+
+  <div class="container">
+    <h1>Exam Info Form</h1>
+
+    <label>Exam Date:</label>
+    <input type="text" id="examDate" placeholder="e.g. 01-01-2025">
+
+    <label>Expected Marks (format: 85/100):</label>
+    <input type="text" id="expectedMarks" placeholder="e.g. 85/100">
+
+    <label>Obtained Marks (format: 75/100):</label>
+    <input type="text" id="obtainedMarks" placeholder="e.g. 75/100">
+
+    <button onclick="saveData()">Save Exam Info</button>
+
+    <button onclick="window.location.href='exam-record.html'" style="margin-top: 10px;">
+      📄 View Saved Exam Info
+    </button>
+
+    <button onclick="toggleChapterDropdown()">Select Chapter</button>
+    <div id="chapterDropdown" style="display:none; overflow:hidden; transition:max-height 0.5s ease; max-height:0;">
+      <ul style="list-style:none; padding-left:0; margin-top:10px;">
+        <li style="padding:10px; background:#ecf0f1; border-radius:10px; margin-bottom:5px;">Chapter 1: Introduction
+        </li>
+        <li style="padding:10px; background:#ecf0f1; border-radius:10px; margin-bottom:5px;">Chapter 2: Algebra</li>
+        <li style="padding:10px; background:#ecf0f1; border-radius:10px; margin-bottom:5px;">Chapter 3: Geometry</li>
+        <li style="padding:10px; background:#ecf0f1; border-radius:10px; margin-bottom:5px;">Chapter 4: Statistics</li>
+      </ul>
+    </div>
+
+    <div id="savedData"></div>
+
+
+    <h2 style="text-align:center; margin-top:40px;">Performance Chart</h2>
+    <canvas id="lineChart"></canvas>
+
+    <!-- ✅ Add this right after the canvas -->
+    <button id="downloadBtn" onclick="downloadChart()" style="
+  display: block;
+  margin: 20px auto 0;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: bold;
+  background: linear-gradient(135deg, #2c3e50, #34495e);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+">
+      ⬇️ Download Chart as Image
+    </button>
+
+
+  </div>
+
+  <script>
+    function saveData() {
+      const date = document.getElementById("examDate").value;
+      const expectedRaw = document.getElementById("expectedMarks").value.trim();
+      const obtainedRaw = document.getElementById("obtainedMarks").value.trim();
+
+      const [expected, expectedOutOf] = expectedRaw.split('/').map(Number);
+      const [obtained, obtainedOutOf] = obtainedRaw.split('/').map(Number);
+
+      if (
+        isNaN(expected) || isNaN(expectedOutOf) ||
+        isNaN(obtained) || isNaN(obtainedOutOf)
+      ) {
+        alert("Please enter marks in correct format (e.g., 85/100)");
+        return;
+      }
+
+      const expectedPercent = ((expected / expectedOutOf) * 100).toFixed(2);
+      const obtainedPercent = ((obtained / obtainedOutOf) * 100).toFixed(2);
+
+      const entry = {
+        date,
+        expected: `${expected}/${expectedOutOf}`,
+        obtained: `${obtained}/${obtainedOutOf}`,
+        expectedPercent,
+        obtainedPercent
+      };
+
+      let data = JSON.parse(localStorage.getItem("examData")) || [];
+      data.push(entry);
+      localStorage.setItem("examData", JSON.stringify(data));
+      alert("Saved Successfully!");
+
+      // ✅ Only update chart, don't show entries
+      renderChart(
+        data.map(e => e.date),
+        data.map(e => e.expectedPercent),
+        data.map(e => e.obtainedPercent)
+      );
+    }
+
+
+    // refresh chart after save
+
+
+    function showSavedData() {
+      const container = document.getElementById("savedData");
+      container.innerHTML = "";
+      const data = JSON.parse(localStorage.getItem("examData")) || [];
+      const labels = [], expectedPoints = [], obtainedPoints = [];
+
+      data.forEach((entry, index) => {
+        labels.push(entry.date);
+        expectedPoints.push(entry.expectedPercent);
+        obtainedPoints.push(entry.obtainedPercent);
+        const div = document.createElement("div");
+        div.className = "entry";
+        div.innerHTML = `
+        <strong>Date:</strong> ${entry.date}<br>
+        <strong>Expected:</strong> ${entry.expected} (${entry.expectedPercent}%)<br>
+        <strong>Obtained:</strong> ${entry.obtained} (${entry.obtainedPercent}%)
+        <button class="deleteBtn" onclick="deleteEntry(${index})">Delete</button>
+      `;
+        container.appendChild(div);
+      });
+
+      renderChart(labels, expectedPoints, obtainedPoints);
+    }
+
+    function deleteEntry(index) {
+      let data = JSON.parse(localStorage.getItem("examData")) || [];
+      data.splice(index, 1);
+      localStorage.setItem("examData", JSON.stringify(data));
+      showSavedData();
+    }
+
+    let chart;
+    function renderChart(labels, expected, obtained) {
+      const ctx = document.getElementById("lineChart").getContext("2d");
+      if (chart) chart.destroy(); // prevent duplicate chart
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: "Expected %",
+              data: expected,
+              borderColor: "#3498db",
+              fill: false,
+              tension: 0.3
+            },
+            {
+              label: "Obtained %",
+              data: obtained,
+              borderColor: "#2ecc71",
+              fill: false,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100
+            }
+          }
+        }
+      });
+    }
+
+    function toggleChapterDropdown() {
+      const dropdown = document.getElementById("chapterDropdown");
+      if (dropdown.style.display === "none") {
+        dropdown.style.display = "block";
+        setTimeout(() => {
+          dropdown.style.maxHeight = "500px";
+        }, 10);
+      } else {
+        dropdown.style.maxHeight = "0";
+        setTimeout(() => {
+          dropdown.style.display = "none";
+        }, 500);
+      }
+    }
+
+    function downloadChart() {
+      const canvas = document.getElementById("lineChart");
+      const link = document.createElement("a");
+      link.download = "performance-chart.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+
+  </script>
+
+</body>
+
+</html>

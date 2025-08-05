@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Exam Task Tracker</title>
+  <style>
+     .dotted-box {
+      border: 2px dashed #888;
+      padding: 10px;
+      margin-top: 20px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #f9f9f9;
+      display: inline-block;
+    }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: lightgray;
+    }
+    nav {
+      background-color: #2f2f2f;
+      color: white;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .nav-left {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    select {
+      font-size: 16px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      animation: pop 0.5s ease;
+      cursor: pointer;
+    }
+    @keyframes pop {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .logout-btn {
+      background: crimson;
+      border: none;
+      color: white;
+      padding: 10px 15px;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+      padding: 10px;
+      width: 70%;
+      font-size: 18px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 15px;
+      font-size: 16px;
+      margin-left: 10px;
+      cursor: pointer;
+      border-radius: 5px;
+      border: none;
+      background: #3498db;
+      color: white;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #f0f0f0;
+      margin: 10px 0;
+      padding: 12px;
+      font-size: 18px;
+      border-radius: 5px;
+      text-align: left;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    li input[type="checkbox"] {
+      transform: scale(1.2);
+      margin-right: 15px;
+    }
+
+    .delete-btn {
+      background: crimson;
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      margin-left: 10px;
+      cursor: pointer;
+    }
+
+    #motivationPopup {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2ecc71;
+      color: white;
+      padding: 15px 25px;
+      border-radius: 10px;
+      font-size: 18px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      display: none;
+      z-index: 1000;
+      animation: fadein 0.5s ease;
+    }
+
+    @keyframes fadein {
+      0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    #viewPastTasks {
+      margin-top: 20px;
+      background: #6c5ce7;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-left">
+      <select id="standard">
+        <option value="">Select Standard</option>
+        <option value="9">9th</option>
+        <option value="10">10th</option>
+        <option value="11">11th</option>
+        <option value="12">12th</option>
+      </select>
+
+      <select id="subject">
+        <option value="">Select Subject</option>
+      </select>
+
+      <span id="selected-subject" style="margin-left: 15px; font-size: 16px;"></span>
+    </div>
+
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </nav>
+
+  <div class="container">
+    <h2>Today's Tasks</h2>
+    <input type="text" id="taskInput" placeholder="Enter your task..." />
+    <button onclick="addTask()">Add Task</button>
+
+    <ul id="taskList"></ul>
+
+   <button onclick="window.location.href='past-tasks.html'">View Past Daily Tracker</button>
+
+  </div>
+
+  <div id="motivationPopup"></div>
+
+ <script>
+  const isLoggedIn = localStorage.getItem("isLoggedIn");
+  const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+  if (!isLoggedIn || !currentUser) {
+    alert("Please log in first.");
+    window.location.href = "login.html";
+  }
+
+  const todayDate = new Date().toISOString().split("T")[0];
+  const lastSavedDate = localStorage.getItem("lastTaskDate");
+
+  // Daily backup logic
+  if (lastSavedDate && lastSavedDate !== todayDate) {
+    const taskHistory = JSON.parse(localStorage.getItem("taskHistory")) || {};
+    const yesterdayTasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    if (yesterdayTasks.length > 0) {
+      taskHistory[lastSavedDate] = yesterdayTasks;
+      localStorage.setItem("taskHistory", JSON.stringify(taskHistory));
+    }
+
+    // Clear for new day
+    localStorage.setItem("tasks", JSON.stringify([]));
+  }
+
+  // Always update date
+  localStorage.setItem("lastTaskDate", todayDate);
+
+  const taskList = document.getElementById("taskList");
+  const motivationalMessages = [
+    "Study break? We've got snacks to fuel your brain!",
+    "You're on a roll! Keep studying, and we'll keep the snacks coming!",
+    "Crushing goals! Your progress is on fire!",
+    "Level up! Your hard work is paying off.",
+    "You're unstoppable! Keep pushing forward.",
+    "Exam prep mastery! You're getting closer to perfection.",
+    "Progress > Perfection! Keep moving forward.",
+    "Your dedication is paying off! Keep shining.",
+    "Small wins add up! You're building momentum.",
+    "Confidence booster! Your progress is impressive.",
+    "Success mode activated! You're on the right track.",
+    "You're the MVP of exam prep. Keep shining!",
+    "You're on fire! And I'm not just talking about your grades.",
+    "You're the master of your domain. And I'm loving the view.",
+    "You're the cream of the crop. Keep rising to the top!"
+  ];
+
+  function showMotivation() {
+    const popup = document.getElementById("motivationPopup");
+    const message = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+    popup.textContent = message;
+    popup.style.display = "block";
+    setTimeout(() => popup.style.display = "none", 4000);
+  }
+
+  function renderTasks() {
+    taskList.innerHTML = "";
+    const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    tasks.forEach(task => {
+      const li = document.createElement("li");
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.onclick = () => showMotivation();
+
+      const span = document.createElement("span");
+      span.textContent = task;
+
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "Delete";
+      delBtn.className = "delete-btn";
+      delBtn.onclick = () => {
+        li.remove();
+        removeTaskFromStorage(task);
+      };
+
+      li.appendChild(checkbox);
+      li.appendChild(span);
+      li.appendChild(delBtn);
+      taskList.appendChild(li);
+    });
+  }
+
+ function removeTaskFromStorage(task) {
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks = tasks.filter(t => t !== task);
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+
+  // Save to deleted task history
+  const deletedHistory = JSON.parse(localStorage.getItem("deletedTaskHistory")) || {};
+  const today = new Date().toISOString().split("T")[0];
+
+  if (!deletedHistory[today]) {
+    deletedHistory[today] = [];
+  }
+
+  deletedHistory[today].push(task);
+  localStorage.setItem("deletedTaskHistory", JSON.stringify(deletedHistory));
+}
+
+
+  function addTask() {
+    const input = document.getElementById("taskInput");
+    const value = input.value.trim();
+    if (!value) return;
+
+    const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    tasks.push(value);
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    input.value = "";
+    renderTasks();
+  }
+
+  function logout() {
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("currentUser");
+    window.location.href = "login.html";
+  }
+
+  // Subject logic (unchanged)
+ 
+  const standardSelect = document.getElementById("standard");
+  const subjectSelect = document.getElementById("subject");
+  const subjectDisplay = document.getElementById("selected-subject");
+
+  let currentStage = "standard";
+  let selectedStandard = "";
+  let selectedStream = "";
+
+  const subjectMap = {
+    "9": ["Maths", "Science", "English", "S.S", "Gujarati", "Hindi", "Sanskrit"],
+    "10": ["Maths", "Science", "English", "Gujarati", "S.S"]
+  };
+
+  const scienceGroups = {
+    "A-group": ["Physics", "Chemistry", "Maths", "English"],
+    "B-group": ["Physics", "Chemistry", "Biology", "Maths", "English"],
+    "A&B-group": ["Physics", "Chemistry", "Maths", "Biology", "English"]
+  };
+
+  const streamSubjects = {
+    "Science": ["A-group", "B-group", "A&B-group"],
+    "Commerce": ["B.A", "Account", "Statistics", "Gujarati", "English", "Economics"],
+    "Arts": ["History", "Political Science", "Geography", "Psychology", "Sociology"]
+  };
+
+ standardSelect.onchange = () => {
+  selectedStandard = standardSelect.value;
+  subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+  subjectDisplay.textContent = "";
+  currentStage = "stream";
+
+  if (selectedStandard === "9" || selectedStandard === "10") {
+    subjectMap[selectedStandard].forEach(subject => {
+      const opt = document.createElement("option");
+      opt.value = subject;
+      opt.textContent = subject;
+      subjectSelect.appendChild(opt);
+       currentStage = "subject"; 
+    });
+    currentStage = "subject";
+
+  } else if (selectedStandard === "11" || selectedStandard === "12") {
+    ["Science", "Commerce", "Arts"].forEach(stream => {
+      const opt = document.createElement("option");
+      opt.value = stream;
+      opt.textContent = stream + " Stream";
+      subjectSelect.appendChild(opt);
+    });
+    currentStage = "stream";
+  }
+};
+
+
+  
+
+  subjectSelect.onchange = () => {
+    const val = subjectSelect.value;
+    if ((selectedStandard === "11" || selectedStandard === "12") && currentStage === "stream") {
+      selectedStream = val;
+      subjectSelect.innerHTML = '<option value="">Select Group/Subject</option>';
+      currentStage = (val === "Science") ? "group" : "final-subject";
+      streamSubjects[val].forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item;
+        opt.textContent = item;
+        subjectSelect.appendChild(opt);
+      });
+    } else if ((selectedStandard === "11" || selectedStandard === "12") && currentStage === "group") {
+      const group = val;
+      subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+      scienceGroups[group].forEach(sub => {
+        const opt = document.createElement("option");
+        opt.value = sub;
+        opt.textContent = sub;
+        subjectSelect.appendChild(opt);
+      });
+      currentStage = "final-subject";
+    } else if (currentStage === "final-subject") {
+      subjectDisplay.textContent = "Subject: " + val;
+      localStorage.setItem("selectedSubject", val);
+      window.location.href = "subject.html";
+    }
+  };
+</script>
+
+
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging.js"></script>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "your-api-key",
+    authDomain: "your-project-id.firebaseapp.com",
+    projectId: "your-project-id",
+    messagingSenderId: "your-messagingSenderId",
+    appId: "your-app-id"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const messaging = firebase.messaging();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('firebase-messaging-sw.js')
+      .then(registration => {
+        console.log('Service Worker registered:', registration);
+        messaging.useServiceWorker(registration);
+      })
+      .catch(err => console.error('Service Worker registration failed:', err));
+  }
+
+  messaging.requestPermission()
+    .then(() => messaging.getToken())
+    .then(token => {
+      console.log("Push Token:", token);
+    })
+    .catch(err => console.error("Notification permission denied", err));
+</script>
+
+</body>
+</html>

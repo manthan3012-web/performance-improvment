@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Saved Exam Records</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f2f2f2;
+    }
+
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #2c2c2c;
+      padding: 10px 20px;
+      height: 60px;
+      position: relative;
+    }
+
+    .navbar-title {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-weight: bold;
+      background: linear-gradient(90deg, #00f, #a0f, #f0c);
+      background-size: 200% auto;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: textGlow 3s linear infinite;
+    }
+
+    @keyframes textGlow {
+      0% { background-position: 0% 50%; text-shadow: 0 0 5px #00f, 0 0 10px #a0f, 0 0 15px #f0c; }
+      50% { background-position: 100% 50%; text-shadow: 0 0 10px #a0f, 0 0 20px #f0c, 0 0 25px #00f; }
+      100% { background-position: 0% 50%; text-shadow: 0 0 5px #00f, 0 0 10px #a0f, 0 0 15px #f0c; }
+    }
+
+    .back-button {
+      background-color: #555;
+      color: white;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.3s, box-shadow 0.3s;
+      animation: glowBtn 2s infinite alternate;
+    }
+
+    @keyframes glowBtn {
+      0% { box-shadow: 0 0 5px #00f; }
+      100% { box-shadow: 0 0 15px #f0c; }
+    }
+
+    .search-container {
+      margin: 30px auto;
+      max-width: 500px;
+      display: flex;
+      align-items: center;
+      background-color: white;
+      border-radius: 30px;
+      padding: 8px 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .search-container input {
+      border: none;
+      outline: none;
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 30px;
+    }
+
+    .search-container button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .search-container button::after {
+      content: "🔍";
+    }
+
+    #recordsContainer {
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 0 15px;
+    }
+
+    .card {
+      background: #fff;
+      border: 2px solid red;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(255, 0, 0, 0.2);
+      animation: fadeSlideIn 0.5s ease-in-out;
+      position: relative;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .deleteBtn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background-color: crimson;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      .navbar-title {
+        font-size: 18px;
+      }
+      .back-button {
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <div style="width: 26px;"></div>
+    <div class="navbar-title">Saved Exam Records</div>
+    <button class="back-button" onclick="location.href='subject.html'">Back to Exam Form</button>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-container">
+    <input type="text" id="searchDate" placeholder="Enter date (e.g. 2025-08-01)">
+    <button onclick="searchByDate()"></button>
+  </div>
+
+  <!-- Cards go here -->
+  <div id="recordsContainer"></div>
+
+  <script>
+    let examData = JSON.parse(localStorage.getItem("examData")) || [];
+
+    function renderCards(dataToRender) {
+      const container = document.getElementById("recordsContainer");
+      container.innerHTML = "";
+
+      if (dataToRender.length === 0) {
+        container.innerHTML = "<p style='text-align:center;'>No exam records found.</p>";
+        return;
+      }
+
+      dataToRender.forEach((record, index) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <strong>Date:</strong> ${record.date}<br>
+          <strong>Expected:</strong> ${record.expected} (${record.expectedPercent}%)<br>
+          <strong>Obtained:</strong> ${record.obtained} (${record.obtainedPercent}%)
+          <button class="deleteBtn" onclick="deleteEntry(${index})">Delete</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function deleteEntry(index) {
+      examData.splice(index, 1);
+      localStorage.setItem("examData", JSON.stringify(examData));
+      renderCards(examData);
+    }
+
+    function searchByDate() {
+      const input = document.getElementById("searchDate").value.trim();
+      if (!input) {
+        alert("Please enter a date.");
+        return;
+      }
+
+      const filtered = examData.filter(e => e.date === input);
+      renderCards(filtered);
+    }
+
+    // Render all on page load
+    renderCards(examData);
+  </script>
+
+</body>
+</html>

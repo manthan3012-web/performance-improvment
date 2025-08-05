@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Past Daily Task History</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #ecf0f1;
+    }
+
+    .navbar {
+      background-color: #2c3e50;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: white;
+      font-size: 22px;
+      font-weight: bold;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    }
+
+    .back-btn {
+      position: absolute;
+      right: 20px;
+      padding: 10px 18px;
+      background-color: #2c3e50;
+      color: white;
+      border: 2px solid white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.3s ease;
+    }
+
+    .back-btn:hover {
+      background-color: white;
+      color: #2c3e50;
+      transform: scale(1.05);
+      box-shadow: 0 0 12px #2980b9;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 30px;
+      flex-direction: column;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .search-bar {
+      width: 100%;
+      margin: 10px auto 30px;
+      text-align: center;
+    }
+
+    .search-bar input {
+      width: 60%;
+      padding: 10px;
+      font-size: 16px;
+      border: 2px solid #34495e;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .task-day {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      width: 100%;
+    }
+
+    .task-day h3 {
+      margin-top: 0;
+      color: #2c3e50;
+    }
+
+    .task-day ul {
+      list-style-type: none;
+      padding-left: 0;
+    }
+
+    .task-item {
+      background-color: #ffeaea;
+      border: 2px solid red;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      color: #c0392b;
+    }
+
+    .task-buttons button {
+      margin-left: 10px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    .task-buttons .delete-btn {
+      background-color: #e74c3c;
+      color: white;
+    }
+
+    .task-buttons .delete-btn:hover {
+      background-color: #c0392b;
+    }
+
+    .task-buttons .restore-btn {
+      background-color: #27ae60;
+      color: white;
+    }
+
+    .task-buttons .restore-btn:hover {
+      background-color: #1e8449;
+    }
+
+    .no-task {
+      text-align: center;
+      width: 100%;
+      font-size: 18px;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    📅 Past Daily Task Tracker
+    <button class="back-btn" onclick="window.location.href='index.html'">⬅ Back to home</button>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search tasks by keyword...">
+  </div>
+
+  <div class="container" id="taskHistoryContainer">
+    <!-- History will be injected here -->
+  </div>
+
+  <script>
+    const container = document.getElementById("taskHistoryContainer");
+    const searchInput = document.getElementById("searchInput");
+
+    let deletedTaskHistory = JSON.parse(localStorage.getItem("deletedTaskHistory")) || {};
+
+    function displayTasks(filterText = "") {
+      container.innerHTML = "";
+
+      const entries = Object.entries(deletedTaskHistory);
+      if (entries.length === 0) {
+        container.innerHTML = "<p class='no-task'>No past task history found.</p>";
+        return;
+      }
+
+      entries.reverse().forEach(([date, tasks]) => {
+        const filteredTasks = tasks.filter(task => task.toLowerCase().includes(filterText.toLowerCase()));
+        if (filteredTasks.length === 0) return;
+
+        const div = document.createElement("div");
+        div.className = "task-day";
+        div.innerHTML = `<h3>📆 ${date}</h3>`;
+
+        const ul = document.createElement("ul");
+        filteredTasks.forEach((task, index) => {
+          const li = document.createElement("li");
+          li.className = "task-item";
+          li.innerHTML = `
+            <span>${task}</span>
+            <div class="task-buttons">
+              <button class="restore-btn">🔄 Restore</button>
+              <button class="delete-btn">❌ Delete</button>
+            </div>
+          `;
+
+          li.querySelector(".delete-btn").onclick = () => {
+            deletedTaskHistory[date] = deletedTaskHistory[date].filter((_, i) => i !== index);
+            if (deletedTaskHistory[date].length === 0) delete deletedTaskHistory[date];
+            localStorage.setItem("deletedTaskHistory", JSON.stringify(deletedTaskHistory));
+            displayTasks(searchInput.value);
+          };
+
+          li.querySelector(".restore-btn").onclick = () => {
+            let currentTasks = JSON.parse(localStorage.getItem("todayTaskList")) || [];
+            currentTasks.push(task);
+            localStorage.setItem("todayTaskList", JSON.stringify(currentTasks));
+
+            deletedTaskHistory[date] = deletedTaskHistory[date].filter((_, i) => i !== index);
+            if (deletedTaskHistory[date].length === 0) delete deletedTaskHistory[date];
+            localStorage.setItem("deletedTaskHistory", JSON.stringify(deletedTaskHistory));
+            displayTasks(searchInput.value);
+          };
+
+          ul.appendChild(li);
+        });
+
+        div.appendChild(ul);
+        container.appendChild(div);
+      });
+    }
+
+    searchInput.addEventListener("input", () => {
+      displayTasks(searchInput.value);
+    });
+
+    displayTasks();
+  </script>
+</body>
+</html>
